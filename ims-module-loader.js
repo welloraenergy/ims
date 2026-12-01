@@ -1,6 +1,6 @@
 import { can, currentRole } from './ims-permissions.js?v=20260920-108';
 
-const IMS_BUILD='20261126-130';
+const IMS_BUILD='20261201-131';
 const versioned=src=>`${src}${src.includes('?')?'&':'?'}v=${IMS_BUILD}`;
 
 const MODULES=Object.freeze([
