@@ -1,6 +1,6 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
-import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+import { doc, getDocFromServer } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 import { NAVIGATION, can, currentRole } from './ims-permissions.js';
 
 const STAR='<span class="ims-required-star text-red-400"> *</span>';
@@ -108,7 +108,7 @@ document.body.innerHTML=`<div class="min-h-screen bg-slate-950 text-slate-100 fl
 onAuthStateChanged(auth,async user=>{
   try{
     if(!user){location.href='index.html';return;}
-    const snap=await getDoc(doc(db,'users',user.uid));
+    const snap=await getDocFromServer(doc(db,'users',user.uid));
     if(!snap.exists())throw new Error('User profile record is missing in Firestore.');
     const profile=snap.data();
     if(profile.status!=='active'){await signOut(auth);location.href='index.html';return;}
