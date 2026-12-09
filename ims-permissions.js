@@ -1,23 +1,24 @@
 // IMS central role + permission registry.
 // UI capability intent only. Firestore Security Rules remain the final authority.
-const ROLES=Object.freeze({ADMIN:'admin',MANAGER:'manager',SUPERADMIN:'superadmin'});
+const ROLES=Object.freeze({SPECTATOR:'spectator',ADMIN:'admin',MANAGER:'manager',SUPERADMIN:'superadmin'});
 const ALL=Object.freeze([ROLES.ADMIN,ROLES.MANAGER,ROLES.SUPERADMIN]);
+const READERS=Object.freeze([...ALL,ROLES.SPECTATOR]);
 const MANAGER_UP=Object.freeze([ROLES.MANAGER,ROLES.SUPERADMIN]);
 const SUPER_ONLY=Object.freeze([ROLES.SUPERADMIN]);
 const PERMISSIONS=Object.freeze({
-'app.view':ALL,
-'inventory.view':ALL,'inventory.add':ALL,'inventory.edit':MANAGER_UP,'inventory.alias.edit':ALL,'inventory.delete':SUPER_ONLY,'inventory.export.csv':ALL,'inventory.print.pdf':ALL,'inventory.csv.manage':MANAGER_UP,
-'movement.view':ALL,'movement.add':ALL,'movement.edit':ALL,'movement.delete':SUPER_ONLY,
-'servicecycle.view':ALL,'servicecycle.add':ALL,'servicecycle.edit':ALL,'servicecycle.delete':SUPER_ONLY,
-'invoice.view':ALL,'invoice.export.csv':ALL,'invoice.print.pdf':ALL,'invoice.cancel':ALL,
-'documents.view':ALL,'documents.add':ALL,'documents.edit':MANAGER_UP,'documents.delete':SUPER_ONLY,
-'reservation.view':ALL,'reservation.add':ALL,'reservation.edit':ALL,'reservation.cancel':ALL,
-'disposition.view':ALL,'disposition.add':MANAGER_UP,'disposition.edit':MANAGER_UP,
-'incident.view':ALL,'incident.add':ALL,'incident.edit':ALL,
-'renttorent.view':ALL,'renttorent.add':ALL,'renttorent.edit':ALL,'renttorent.csv.manage':MANAGER_UP,
+'app.view':READERS,
+'inventory.view':READERS,'inventory.add':ALL,'inventory.edit':MANAGER_UP,'inventory.alias.edit':ALL,'inventory.delete':SUPER_ONLY,'inventory.export.csv':ALL,'inventory.print.pdf':ALL,'inventory.csv.manage':MANAGER_UP,
+'movement.view':READERS,'movement.add':ALL,'movement.edit':ALL,'movement.delete':SUPER_ONLY,
+'servicecycle.view':READERS,'servicecycle.add':ALL,'servicecycle.edit':ALL,'servicecycle.delete':SUPER_ONLY,
+'invoice.view':READERS,'invoice.export.csv':ALL,'invoice.print.pdf':ALL,'invoice.cancel':ALL,
+'documents.view':READERS,'documents.add':ALL,'documents.edit':MANAGER_UP,'documents.delete':SUPER_ONLY,
+'reservation.view':READERS,'reservation.add':ALL,'reservation.edit':ALL,'reservation.cancel':ALL,
+'disposition.view':READERS,'disposition.add':MANAGER_UP,'disposition.edit':MANAGER_UP,
+'incident.view':READERS,'incident.add':ALL,'incident.edit':ALL,
+'renttorent.view':READERS,'renttorent.add':ALL,'renttorent.edit':ALL,'renttorent.csv.manage':MANAGER_UP,
 'masters.view':ALL,'masters.add':MANAGER_UP,'masters.edit':MANAGER_UP,'masters.status':MANAGER_UP,'masters.delete':SUPER_ONLY,
-'business.view':ALL,'business.add':ALL,'business.edit':ALL,'business.status':MANAGER_UP,'business.delete':SUPER_ONLY,
-'records.view':ALL,'records.export.csv':ALL,'records.print.pdf':ALL,
+'business.view':READERS,'business.add':ALL,'business.edit':ALL,'business.status':MANAGER_UP,'business.delete':SUPER_ONLY,
+'records.view':READERS,'records.export.csv':ALL,'records.print.pdf':ALL,
 'audit.view':SUPER_ONLY,'audit.export.csv':SUPER_ONLY,'audit.print.pdf':SUPER_ONLY,
 'users.view':MANAGER_UP,'users.add':MANAGER_UP,'users.edit':MANAGER_UP,'users.status':MANAGER_UP,'users.role.edit':SUPER_ONLY,'users.delete':SUPER_ONLY,
 'backup.create':SUPER_ONLY,'backup.restore':SUPER_ONLY,'system.test.reset':SUPER_ONLY

@@ -45,7 +45,7 @@ const byId=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#39;'}[c]));
 
 function allowedNavigation(){return NAVIGATION.filter(x=>!x.permission||can(x.permission));}
-function rolePage(role){return role==='superadmin'?'superadmin.html':role==='manager'?'manager.html':role==='admin'?'admin.html':'index.html';}
+function rolePage(role){return role==='superadmin'?'superadmin.html':role==='manager'?'manager.html':role==='admin'?'admin.html':role==='spectator'?'spectator.html':'index.html';}
 
 function renderShell(profile,user){
   document.body.innerHTML=`<div class="min-h-screen bg-slate-950 text-slate-100 lg:flex">
