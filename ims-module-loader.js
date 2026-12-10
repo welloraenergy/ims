@@ -1,6 +1,6 @@
-import { can, currentRole } from './ims-permissions.js?v=20260920-108';
+import { can, currentRole } from './ims-permissions.js?v=20261210-133';
 
-const IMS_BUILD='20261201-132';
+const IMS_BUILD='20261210-133';
 const versioned=src=>`${src}${src.includes('?')?'&':'?'}v=${IMS_BUILD}`;
 
 const MODULES=Object.freeze([
@@ -46,7 +46,7 @@ const MODULES=Object.freeze([
 {id:'sortable-tables',src:'./sortable-tables.js',mode:'classic'},
 {id:'print-clean',src:'./print-clean.js',mode:'classic',permission:'records.print.pdf'}
 ]);
-function allowed(def){const role=currentRole();if(def.roles&&!def.roles.includes(role))return false;if(def.permission&&!can(def.permission,role))return false;return true;}
+function allowed(def){const role=currentRole();if(role==='spectator'&&!['nav-active-fix','date-standard','businesses','records','items','inventory','workspace','invoices','renttorent','reservation','disposition','incident','sortable-tables'].includes(def.id))return false;if(def.roles&&!def.roles.includes(role))return false;if(def.permission&&!can(def.permission,role))return false;return true;}
 function waitForAuth(){if(window.IMSUser&&document.getElementById('navTabs'))return Promise.resolve();return new Promise(resolve=>window.addEventListener('ims:auth-ready',()=>resolve(),{once:true}));}
 function loadClassic(def){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=versioned(def.src);s.async=false;s.dataset.imsModule=def.id;s.onload=()=>resolve(def.id);s.onerror=()=>reject(new Error(`Failed to load ${def.src}`));document.body.appendChild(s);});}
 async function loadModule(def){await import(versioned(def.src));return def.id;}
