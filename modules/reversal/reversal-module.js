@@ -1,5 +1,5 @@
 import {auth,db} from '../../firebase-config.js';
-import {collection,doc,getDoc,getDocs,limit,orderBy,query,runTransaction,where} from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+import {collection,doc,getDoc,getDocs,getDocFromServer,getDocsFromServer,limit,orderBy,query,runTransaction,where} from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 import {applyInventorySummaryDelta,inventorySummaryDelta,combineInventorySummaryDeltas} from '../inventory/inventory-summary.js?v=20261125-129';
 
 const $=id=>document.getElementById(id);
@@ -45,11 +45,11 @@ async function batchMembers(type,id){const name=type==='movement'?'movements':'s
 // Restricted cleanup of explicitly labelled test client movements, never live stock.
 async function deleteTestingMovement(id){
  if(!isSuperadmin())throw Error('Superadmin required.');
- const q=async(name,field,value)=>(await getDocs(query(collection(db,name),where(field,'==',value)))).docs;
- const seed=await getDoc(doc(db,'movements',id));if(!seed.exists())throw Error('Movement missing.');
+ const q=async(name,field,value)=>(await getDocsFromServer(query(collection(db,name),where(field,'==',value)))).docs;
+ const seed=await getDocFromServer(doc(db,'movements',id));if(!seed.exists())throw Error('Movement missing.');
  const first=seed.data(),groupId=first.movementGroupId,reference=String(first.referenceNumber||'');
  if(!groupId||!/^TESTING$|^TEST-[A-Za-z0-9_-]+$/i.test(reference))throw Error('Only TESTING or TEST-… references are eligible.');
- const groupRef=doc(db,'movement_groups',groupId),gs=await getDoc(groupRef);if(!gs.exists())throw Error('Original group missing.');
+ const groupRef=doc(db,'movement_groups',groupId),gs=await getDocFromServer(groupRef);if(!gs.exists())throw Error('Original group missing.');
  const group=gs.data(),party=String(group.partyId||group.toId||'');
  if(group.referenceType!=='client_po'||group.referenceNumber!==reference||!party)throw Error('Only explicitly labelled client PO test groups are supported.');
  const moves=await q('movements','movementGroupId',groupId),ids=new Set(moves.map(d=>d.id)),itemIds=new Set(moves.map(d=>d.data().itemId));
@@ -63,7 +63,7 @@ async function deleteTestingMovement(id){
  for(const f of ['previousPOKey','supersededByPOKey'])if((await q('document_refs',f,key)).length)throw Error('Another PO depends on this test PO.');
  const logs=await q('operational_logs','movementGroupId',groupId);
  if(logs.some(d=>!ids.has(d.data().movementId)||d.data().referenceNumber!==reference))throw Error('Unrecognised operational log in test group.');
- const revs=await Promise.all(moves.map(d=>getDoc(doc(db,'reversals',d.data().reversalActionId))));
+ const revs=await Promise.all(moves.map(d=>getDocFromServer(doc(db,'reversals',d.data().reversalActionId))));
  if(revs.some((d,i)=>!d.exists()||d.data().originalId!==moves[i].id||d.data().type!=='movement'))throw Error('Original reversal evidence missing.');
  const records=[...moves,...docs,...logs,gs],audit=doc(collection(db,'audit_traces'));
  if(records.length+1>450)throw Error('Test group too large for safe atomic cleanup.');
@@ -71,7 +71,8 @@ async function deleteTestingMovement(id){
  const remark=prompt('Cleanup reason (required)')?.trim();if(!remark)return false;
  await runTransaction(db,async tx=>{
   const current=await Promise.all(records.map(d=>tx.get(d.ref)));
-  if(current.some((d,i)=>!d.exists()||JSON.stringify(d.data())!==JSON.stringify(records[i].data())))throw Error('Records changed during review. Retry.');
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+  for(let i=0;i<current.length;i++){const d=current[i],prior=records[i];if(!d.exists()||canonical(d.data())!==canonical(prior.data()))throw Error('Record changed during review: '+prior.ref.path+'. Retry.');}
   const stock=await Promise.all([...itemIds].map(x=>tx.get(doc(db,'inventory',x))));
   if(stock.some(x=>!x.exists()||(x.data().stockBalances||[]).some(b=>ids.has(b.locationId)||b.clientCommercialKey===key)))throw Error('Test stock still has a dependency. Cleanup blocked.');
   for(const d of records)tx.delete(d.ref);
