@@ -13,16 +13,22 @@ const context={norm,balances:i=>(i?.stockBalances||[]).filter(b=>b.qty>0),TextEn
  await fn({get:async r=>{const v=r.collection==='inventory'?state.inventory.get(r.id):state.po;return {id:r.id,exists:()=>!!v,data:()=>structuredClone(v)};},update:(r,v)=>staged.push([r,v]),set:(r,v)=>staged.push([r,v])});
  for(const [r,v] of staged){state.writes.push(r.collection);if(r.collection==='document_refs'&&r.id==='po')Object.assign(state.po,v);if(r.collection==='audit_traces')state.audit.push(v);if(r.collection==='document_refs'&&v.docType==='Onward Attachment')state.attachments.push(v);}
 }};
-const api=vm.runInNewContext(code+';({onwardReplay,onwardCapacity,onwardDistribution,onwardAvailable,onwardDestination,saveOnward,ONWARD_ROOT})',context);
+const api=vm.runInNewContext(code+';({onwardReplay,onwardCapacity,onwardDistribution,onwardAvailable,onwardDestination,onwardSource,saveOnward,ONWARD_ROOT})',context);
 const g={poRef:{id:'po'},key:p.commercialKey,poNumber:p.poNumber};
 const move=async(fromKey,from,to,qty,date='2026-12-30')=>{const dest=api.onwardDestination(to,p);await api.saveOnward(g,{fromKey,from,toKey:dest.key,to:dest.label,date,items:[{itemId:'stock',qty}]});};
 assert.equal(api.onwardCapacity(stock,p),110);
+const empty=api.onwardReplay([]);
+assert.equal(api.onwardSource('  tKr  ',p,empty),'@party');
+assert.equal(api.onwardSource('Unregistered Company',p,empty),'');
+assert.equal(api.onwardDestination('Unregistered Company',p).key,'site:unregistered company');
 assert.equal(api.onwardCapacity({...stock,stockBalances:[{...stock.stockBalances[0],clientCommercialKey:'other'}]},p),0);
 const supplier={...p,commercialSide:'supplier',businessId:'supplier',poNumber:'SPO'};
 assert.equal(api.onwardCapacity({...stock,ourPONumber:'SPO',stockBalances:[{locationType:'supplier',locationId:'supplier',status:'At Supplier',qty:10}]},supplier),10);
 await move('@party','TKR','Kemaman',110);
 assert.equal(state.po.onwardRecords.length,1);
 assert.equal(api.onwardDistribution(p,state.po.onwardRecords,state.inventory).bySite.get('site:kemaman'),110);
+assert.equal(api.onwardSource('  KEMAMAN  ',p,api.onwardReplay(state.po.onwardRecords)),'site:kemaman');
+assert.equal(api.onwardSource('Unknown Yard',p,api.onwardReplay(state.po.onwardRecords)),'');
 await move('site:kemaman','Kemaman','Other Site',30);
 let d=api.onwardDistribution(p,state.po.onwardRecords,state.inventory);
 assert.equal(d.bySite.get('site:kemaman'),80);assert.equal(d.bySite.get('site:other site'),30);
